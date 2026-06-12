@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Agriculture IoT Control Center</title>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js for real-time visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-slate: #0b0f19;
+            --bg-card: rgba(22, 30, 49, 0.7);
+            --border-card: rgba(255, 255, 255, 0.08);
+            --primary: #10b981;
+            --primary-glow: rgba(16, 185, 129, 0.25);
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --accent-yellow: #f59e0b;
+            --accent-red: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #64748b;
+            --text-info: #38bdf8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-slate);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 1.5rem;
+            background-image: radial-gradient(circle at 5% 10%, rgba(16, 185, 129, 0.08) 0%, transparent 35%),
+                              radial-gradient(circle at 95% 90%, rgba(59, 130, 246, 0.08) 0%, transparent 35%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-card);
+        }
+
+        .logo-section h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #10b981, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-section p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .status-badge {
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: var(--primary);
+            padding: 0.45rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--primary);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.4; }
+            50% { transform: scale(1.25); opacity: 1; }
+            100% { transform: scale(0.9); opacity: 0.4; }
+        }
+
+        /* Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.25rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            backdrop-filter: blur(16px);
+            border-radius: 18px;
+            padding: 1.25rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: transform 0.25s ease, border-color 0.25s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .col-2 { grid-column: span 2; }
+        .col-3 { grid-column: span 3; }
+        .col-4 { grid-column: span 4; }
+        .col-5 { grid-column: span 5; }
+        .col-6 { grid-column: span 6; }
+        .col-7 { grid-column: span 7; }
+        .col-8 { grid-column: span 8; }
+        .col-12 { grid-column: span 12; }
+
+        @media (max-width: 1100px) {
+            .col-3, .col-4, .col-6, .col-8, .col-7, .col-5 { grid-column: span 6; }
+        }
+
+        @media (max-width: 768px) {
+            .col-2, .col-3, .col-4, .col-6, .col-8, .col-7, .col-5, .col-12 { grid-column: span 12; }
+            header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+        }
+
+        /* Metric Widget Styles */
+        .metric-widget {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .metric-info h3 {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.4rem;
+            font-weight: 700;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 800;
+            display: flex;
+            align-items: baseline;
+            gap: 0.15rem;
+        }
+
+        .metric-unit {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+
+        .metric-icon {
+            font-size: 2.2rem;
+            padding: 0.5rem;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .moisture-card { border-left: 4px solid var(--accent-blue); }
+        .temp-card { border-left: 4px solid var(--accent-red); }
+        .light-card { border-left: 4px solid var(--accent-yellow); }
+        .water-card { border-left: 4px solid var(--primary); }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            margin-top: 0.75rem;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+
+        /* Chart Canvas Layout & Sync Buttons */
+        .card-header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #052e16;
+        }
+
+        .btn-primary:hover {
+            background: #059669;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 310px;
+            width: 100%;
+        }
+
+        /* Actuators Control Panel */
+        .actuator-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .actuator-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .actuator-meta h4 {
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .actuator-meta p {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            margin-top: 0.1rem;
+        }
+
+        .actuator-status {
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .status-on { background: rgba(16, 185, 129, 0.15); color: var(--primary); border: 1px solid var(--primary); }
+        .status-off { background: rgba(255, 255, 255, 0.05); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.08); }
+
+        /* Crop Recommendation System Card */
+        .crop-card {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.05), rgba(59, 130, 246, 0.05));
+            border: 1px solid rgba(16, 185, 129, 0.15);
+        }
+
+        .crop-display {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 0.5rem;
+            padding: 0.6rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .crop-icon {
+            font-size: 2.2rem;
+        }
+
+        .crop-details h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .crop-details p {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        /* Resource Consumption Widget */
+        .resource-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+            margin-top: 0.2rem;
+        }
+
+        .resource-box {
+            padding: 0.65rem;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            text-align: center;
+        }
+
+        .resource-box span {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .resource-box h5 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--text-info);
+            margin-top: 0.2rem;
+        }
+
+        /* ESP32 Hardware Simulator Control panel */
+        .slider-group {
+            margin-bottom: 0.9rem;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            margin-bottom: 0.35rem;
+            color: #94a3b8;
+        }
+
+        .slider-label span:last-child {
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--primary);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.25);
+        }
+
+        /* Toggle switches */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 22px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.1);
+            transition: .25s;
+            border-radius: 22px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .25s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        /* Weather Forecast Widget */
+        .forecast-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-top: 0.4rem;
+        }
+
+        .forecast-day {
+            flex: 1;
+            padding: 0.6rem;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            text-align: center;
+        }
+
+        .forecast-day.forecast-active {
+            border-color: var(--accent-blue);
+            background: rgba(59, 130, 246, 0.03);
+        }
+
+        .forecast-day h5 {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-bottom: 0.2rem;
+        }
+
+        .forecast-day .forecast-icon {
+            font-size: 1.4rem;
+            margin: 0.2rem 0;
+        }
+
+        .forecast-day p {
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .forecast-day span {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        /* Alerts and diagnosis output panel */
+        .alert-panel {
+            max-height: 170px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .alert-item {
+            padding: 0.6rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-left: 3px solid transparent;
+            animation: slideIn 0.25s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(8px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .alert-warn {
+            background: rgba(245, 158, 11, 0.08);
+            border: 1px solid rgba(245, 158, 11, 0.15);
+            border-left-color: var(--accent-yellow);
+            color: #fde047;
+        }
+
+        .alert-crit {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.15);
+            border-left-color: var(--accent-red);
+            color: #fecaca;
+        }
+
+        .alert-none {
+            color: var(--text-muted);
+            text-align: center;
+            padding: 1.5rem 0;
+            font-style: italic;
+            font-size: 0.8rem;
+        }
+
+        /* Section dividers */
+        .divider {
+            height: 1px;
+            background: var(--border-card);
+            margin: 0.8rem 0;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-section">
+            <h1>🌾 Smart Farm IoT Control Center</h1>
+            <p>Closed-Loop Hardware Simulator & Agronomy Analytics</p>
+        </div>
+        <div class="header-controls">
+            <div class="mode-selector">
+                <span style="font-size: 0.8rem; font-weight: 700; color: #94a3b8; margin-right: 0.5rem;">AUTO CYCLE SIMULATOR</span>
+                <label class="switch">
+                    <input type="checkbox" id="autoSimToggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="status-badge">
+                <div class="status-dot"></div>
+                <span id="system-status-text">ESP32 Telemetry Simulating</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        <!-- Telemetry Cards -->
+        <div class="card col-3 moisture-card">
+            <div class="metric-widget">
+                <div class="metric-info">
+                    <h3>Soil Moisture</h3>
+                    <div class="metric-value"><span id="val-moisture">55.0</span><span class="metric-unit">%</span></div>
+                </div>
+                <div class="metric-icon">💧</div>
+            </div>
+        </div>
+
+        <div class="card col-3 temp-card">
+            <div class="metric-widget">
+                <div class="metric-info">
+                    <h3>Temperature</h3>
+                    <div class="metric-value"><span id="val-temp">24.5</span><span class="metric-unit">°C</span></div>
+                </div>
+                <div class="metric-icon">🌡️</div>
+            </div>
+        </div>
+
+        <div class="card col-3 light-card">
+            <div class="metric-widget">
+                <div class="metric-info">
+                    <h3>Light Level</h3>
+                    <div class="metric-value"><span id="val-light">4200</span><span class="metric-unit">Lux</span></div>
+                </div>
+                <div class="metric-icon">☀️</div>
+            </div>
+        </div>
+
+        <div class="card col-3 water-card">
+            <div class="metric-widget">
+                <div class="metric-info">
+                    <h3>Water Level</h3>
+                    <div class="metric-value"><span id="val-water">100.0</span><span class="metric-unit">%</span></div>
+                </div>
+                <div class="metric-icon">🛢️</div>
+            </div>
+            <div class="progress-container">
+                <div class="progress-bar" id="water-progress" style="width: 100%;"></div>
+            </div>
+        </div>
+
+        <!-- 8-Col Main Real-time Chart -->
+        <div class="card col-8">
+            <div class="card-header-flex">
+                <div class="card-title">
+                    Telemetry Stream Tracker
+                </div>
+                <div class="btn-group">
+                    <button class="btn" id="btn-sync-csv">
+                        🔄 Sync Local CSV Log
+                    </button>
+                    <button class="btn btn-primary" id="btn-export-csv">
+                        💾 Export Current Run
+                    </button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="telemetryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 4-Col Side Panels: Control Status / Crop Advisor -->
+        <div class="card col-4" style="display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+            <div>
+                <div class="card-title">Actuator Commands</div>
+                <div class="actuator-container">
+                    <div class="actuator-row">
+                        <div class="actuator-meta">
+                            <h4>Water Irrigation Pump</h4>
+                            <p id="reason-pump">Evaluating soil moisture...</p>
+                        </div>
+                        <span class="actuator-status status-off" id="state-pump">OFF</span>
+                    </div>
+
+                    <div class="actuator-row">
+                        <div class="actuator-meta">
+                            <h4>Ventilation Fans</h4>
+                            <p id="reason-fan">Checking core temperature...</p>
+                        </div>
+                        <span class="actuator-status status-off" id="state-fan">OFF</span>
+                    </div>
+
+                    <div class="actuator-row">
+                        <div class="actuator-meta">
+                            <h4>Grow Supplementary Lights</h4>
+                            <p id="reason-light">Evaluating solar level...</p>
+                        </div>
+                        <span class="actuator-status status-off" id="state-light">OFF</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agronomic Recommendation Module -->
+            <div class="crop-card card" style="padding: 0.85rem; margin: 0; backdrop-filter: none; background: rgba(16, 185, 129, 0.04);">
+                <div class="card-title" style="margin-bottom: 0.5rem; font-size: 0.95rem;">
+                    🌱 Agronomic AI Crop Advisor
+                </div>
+                <div class="crop-display">
+                    <div class="crop-icon" id="crop-avatar">🌽</div>
+                    <div class="crop-details">
+                        <h4 id="crop-name">Analyzing Field State...</h4>
+                        <p id="crop-instruction">Sensor metrics matching optimal growth conditions.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resource Audit Box -->
+            <div>
+                <div class="card-title" style="margin-bottom: 0.5rem;">Resource Audit Ledger</div>
+                <div class="resource-grid">
+                    <div class="resource-box">
+                        <span>Water Consumed</span>
+                        <h5 id="total-water-liters">0.0 L</h5>
+                    </div>
+                    <div class="resource-box">
+                        <span>Energy Draw</span>
+                        <h5 id="total-energy-wh">0.0 Wh</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6-Col Bottom Row Left: ESP32 Hardware Simulator Board -->
+        <div class="card col-6" style="border-top: 3px solid var(--primary);">
+            <div class="card-title">
+                ⚙️ ESP32 Microcontroller Node Slider Emulator
+                <span id="simulator-hint" style="font-size: 0.7rem; font-weight: 500; color: var(--text-muted);">Deactivate "AUTO CYCLE SIMULATOR" to unlock</span>
+            </div>
+            
+            <div style="margin-top: 1rem;">
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>GPIO34 Soil Moisture Sensor (ADC1)</span>
+                        <span id="slide-moisture-val">55.0%</span>
+                    </div>
+                    <input type="range" id="slide-moisture" min="0" max="100" value="55" disabled>
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>GPIO4 DHT22 Temperature Module</span>
+                        <span id="slide-temp-val">24.5°C</span>
+                    </div>
+                    <input type="range" id="slide-temp" min="5" max="45" value="24.5" step="0.5" disabled>
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>GPIO35 Sunlight LDR Irradiance (ADC1)</span>
+                        <span id="slide-light-val">4200 Lux</span>
+                    </div>
+                    <input type="range" id="slide-light" min="0" max="10000" value="4200" step="100" disabled>
+                </div>
+
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <div class="slider-group" style="flex-grow: 1; margin: 0;">
+                        <div class="slider-label">
+                            <span>GPIO22 Water Tank Capacity Sensor</span>
+                            <span id="slide-water-val">100.0%</span>
+                        </div>
+                        <input type="range" id="slide-water" min="0" max="100" value="100" disabled>
+                    </div>
+                    <button class="btn btn-primary" id="refill-btn" style="height: 38px; margin-top: 1.15rem;" disabled>
+                        Refill Tank
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6-Col Bottom Row Right: Forecast & Alerts Logs -->
+        <div class="card col-6" style="border-top: 3px solid var(--accent-blue); display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+                <div class="card-title">
+                    ⛅ Predictive Weather-Aware Irrigation Scheduler
+                </div>
+                <div class="forecast-container">
+                    <div class="forecast-day" id="fc-day1">
+                        <h5>TODAY</h5>
+                        <div class="forecast-icon">☀️</div>
+                        <p>Sunny</p>
+                        <span>Temp: 32°C</span>
+                    </div>
+                    <div class="forecast-day" id="fc-day2">
+                        <h5>TOMORROW</h5>
+                        <div class="forecast-icon">🌧️</div>
+                        <p>Heavy Rain</p>
+                        <span>Irrig: Delay</span>
+                    </div>
+                    <div class="forecast-day" id="fc-day3">
+                        <h5>IN 2 DAYS</h5>
+                        <div class="forecast-icon">⛅</div>
+                        <p>Cloudy</p>
+                        <span>Temp: 26°C</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div style="flex-grow: 1;">
+                <div class="card-title" style="margin-bottom: 0.75rem;">
+                    💻 Real-Time Diagnostic Warnings Log
+                </div>
+                <div class="alert-panel" id="alertsPanel">
+                    <div class="alert-none">✓ System Healthy: All variables operating in nominal margins.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- System State Variables ---
+        let autoSimMode = true;
+        let sensorData = {
+            moisture: 55.0,
+            temp: 24.5,
+            light: 4200,
+            water: 100.0,
+            cycle: 0,
+            hour: 12,
+            humidity: 62.0
+        };
+        let actuatorState = {
+            pump: false,
+            fan: false,
+            light: false
+        };
+        
+        // Resource counters
+        let waterConsumedLiters = 0.0;
+        let energyConsumedWh = 0.0;
+
+        // Custom local browser history memory for downloads
+        let telemetryHistoryRecords = [];
+
+        // --- Chart.js Configuration ---
+        const ctx = document.getElementById('telemetryChart').getContext('2d');
+        const labelsList = [];
+        const moistureHistory = [];
+        const tempHistory = [];
+        const waterHistory = [];
+        const lightHistory = [];
+
+        // Prepopulate chart canvas with empty grids
+        for (let i = 0; i < 24; i++) {
+            labelsList.push('');
+            moistureHistory.push(null);
+            tempHistory.push(null);
+            waterHistory.push(null);
+            lightHistory.push(null);
+        }
+
+        const telemetryChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labelsList,
+                datasets: [
+                    {
+                        label: 'Soil Moisture (%)',
+                        data: moistureHistory,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.03)',
+                        borderWidth: 2.5,
+                        tension: 0.2
+                    },
+                    {
+                        label: 'Temperature (°C)',
+                        data: tempHistory,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.03)',
+                        borderWidth: 2,
+                        tension: 0.2
+                    },
+                    {
+                        label: 'Water Reservoir (%)',
+                        data: waterHistory,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.03)',
+                        borderWidth: 2,
+                        tension: 0.2
+                    },
+                    {
+                        label: 'Ambient Lux / 100',
+                        data: lightHistory,
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.01)',
+                        borderWidth: 1.5,
+                        borderDash: [3, 3],
+                        tension: 0.2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        grid: { display: false }
+                    },
+                    y: {
+                        min: 0,
+                        max: 100,
+                        grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                        ticks: { color: '#64748b' }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { color: '#f8fafc', font: { family: 'Plus Jakarta Sans', size: 10 } }
+                    }
+                }
+            }
+        });
+
+        // --- DOM Selectors ---
+        const autoSimToggle = document.getElementById('autoSimToggle');
+        const systemStatusText = document.getElementById('system-status-text');
+
+        // Metrics Text Elements
+        const textMoisture = document.getElementById('val-moisture');
+        const textTemp = document.getElementById('val-temp');
+        const textLight = document.getElementById('val-light');
+        const textWater = document.getElementById('val-water');
+        const progressWater = document.getElementById('water-progress');
+
+        // Actuators Badge Elements
+        const statePump = document.getElementById('state-pump');
+        const stateFan = document.getElementById('state-fan');
+        const stateLight = document.getElementById('state-light');
+
+        const reasonPump = document.getElementById('reason-pump');
+        const reasonFan = document.getElementById('reason-fan');
+        const reasonLight = document.getElementById('reason-light');
+
+        // AI Crop advisor fields
+        const cropAvatar = document.getElementById('crop-avatar');
+        const cropName = document.getElementById('crop-name');
+        const cropInstruction = document.getElementById('crop-instruction');
+
+        // Resource display
+        const displayWater = document.getElementById('total-water-liters');
+        const displayEnergy = document.getElementById('total-energy-wh');
+
+        // Warnings Logs
+        const alertsPanel = document.getElementById('alertsPanel');
+
+        // ESP32 Slider UI elements
+        const slideMoisture = document.getElementById('slide-moisture');
+        const slideTemp = document.getElementById('slide-temp');
+        const slideLight = document.getElementById('slide-light');
+        const slideWater = document.getElementById('slide-water');
+        const refillBtn = document.getElementById('refill-btn');
+
+        const labelMoisture = document.getElementById('slide-moisture-val');
+        const labelTemp = document.getElementById('slide-temp-val');
+        const labelLight = document.getElementById('slide-light-val');
+        const labelWater = document.getElementById('slide-water-val');
+        const simHint = document.getElementById('simulator-hint');
+
+        // Buttons
+        const btnSyncCSV = document.getElementById('btn-sync-csv');
+        const btnExportCSV = document.getElementById('btn-export-csv');
+
+        // --- Mode Switch Handling ---
+        autoSimToggle.addEventListener('change', (e) => {
+            autoSimMode = e.target.checked;
+
+            slideMoisture.disabled = autoSimMode;
+            slideTemp.disabled = autoSimMode;
+            slideLight.disabled = autoSimMode;
+            slideWater.disabled = autoSimMode;
+            refillBtn.disabled = autoSimMode;
+
+            if (autoSimMode) {
+                systemStatusText.innerText = "ESP32 Telemetry Simulating";
+                simHint.innerText = "Deactivate 'AUTO CYCLE SIMULATOR' to unlock";
+                systemStatusText.parentElement.style.borderColor = "rgba(16, 185, 129, 0.4)";
+                systemStatusText.parentElement.style.boxShadow = "0 0 15px var(--primary-glow)";
+            } else {
+                systemStatusText.innerText = "Manual Controller Overrides Active";
+                simHint.innerText = "Adjust ESP32 sliders manually; dashboard evaluates logic on change";
+                systemStatusText.parentElement.style.borderColor = "rgba(59, 130, 246, 0.4)";
+                systemStatusText.parentElement.style.boxShadow = "0 0 15px rgba(59, 130, 246, 0.25)";
+
+                // Feed sliders with current state
+                slideMoisture.value = sensorData.moisture;
+                slideTemp.value = sensorData.temp;
+                slideLight.value = sensorData.light;
+                slideWater.value = sensorData.water;
+
+                updateSliderLabels();
+            }
+        });
+
+        function updateSliderLabels() {
+            labelMoisture.innerText = parseFloat(slideMoisture.value).toFixed(1) + "%";
+            labelTemp.innerText = parseFloat(slideTemp.value).toFixed(1) + "°C";
+            labelLight.innerText = parseInt(slideLight.value) + " Lux";
+            labelWater.innerText = parseFloat(slideWater.value).toFixed(1) + "%";
+        }
+
+        // Live manual adjust bindings
+        [slideMoisture, slideTemp, slideLight, slideWater].forEach(slider => {
+            slider.addEventListener('input', () => {
+                updateSliderLabels();
+                if (!autoSimMode) {
+                    sensorData.moisture = parseFloat(slideMoisture.value);
+                    sensorData.temp = parseFloat(slideTemp.value);
+                    sensorData.light = parseInt(slideLight.value);
+                    sensorData.water = parseFloat(slideWater.value);
+                    evaluateDashboardLogic();
+                }
+            });
+        });
+
+        refillBtn.addEventListener('click', () => {
+            if (!autoSimMode) {
+                slideWater.value = 100;
+                sensorData.water = 100.0;
+                updateSliderLabels();
+                evaluateDashboardLogic();
+            }
+        });
+
+        // --- Core Simulation Engine Cycle ---
+        function runSimulationTick() {
+            if (autoSimMode) {
+                sensorData.cycle++;
+                sensorData.hour = (sensorData.cycle % 24);
+
+                // sin wave temp curves
+                let rad = (sensorData.hour / 24) * 2 * Math.PI;
+                let baseTemp = 26.5 + 9.5 * Math.sin(rad - Math.PI / 2);
+                let fanCooling = actuatorState.fan ? 3.8 : 0.0;
+                sensorData.temp = Math.max(10, Math.min(45, baseTemp - fanCooling + (Math.random() - 0.5) * 0.7));
+
+                // Humidity calculations (inversely proportional)
+                let baseHumidity = 82.0 - (sensorData.temp - 18.0) * 2.0;
+                sensorData.humidity = Math.max(15, Math.min(95, baseHumidity + (Math.random() - 0.5) * 4.0));
+
+                // LDR sensor curves
+                if (sensorData.hour >= 6 && sensorData.hour <= 18) {
+                    let dayFraction = (sensorData.hour - 6) / 12;
+                    let lightSin = Math.sin(dayFraction * Math.PI);
+                    sensorData.light = Math.max(0, Math.round(lightSin * 8500 + (Math.random() - 0.5) * 150));
+                } else {
+                    sensorData.light = Math.round(Math.random() * 8 + 6);
+                }
+
+                if (actuatorState.light) {
+                    sensorData.light += 1200; // artificial supplement
+                }
+
+                // Moisture drainage/restoration
+                let drainage = 0.45 + (sensorData.temp / 16.0) * 0.45;
+                if (actuatorState.pump && sensorData.water > 0) {
+                    sensorData.moisture = Math.min(100, sensorData.moisture + 8.0 - drainage);
+                    sensorData.water = Math.max(0, sensorData.water - 3.5);
+                } else {
+                    sensorData.moisture = Math.max(0, sensorData.moisture - drainage);
+                    if (Math.random() < 0.04) { // 4% rain reload chance
+                        sensorData.water = Math.min(100, sensorData.water + 12.0);
+                    }
+                }
+
+                // Precision roundoffs
+                sensorData.temp = parseFloat(sensorData.temp.toFixed(1));
+                sensorData.humidity = parseFloat(sensorData.humidity.toFixed(1));
+                sensorData.moisture = parseFloat(sensorData.moisture.toFixed(1));
+                sensorData.water = parseFloat(sensorData.water.toFixed(1));
+            }
+
+            evaluateDashboardLogic();
+        }
+
+        // --- Closed-Loop Rules & Actuator Toggles ---
+        function evaluateDashboardLogic() {
+            let reasonP = "Maintaining current state.";
+            let reasonF = "Maintaining current state.";
+            let reasonL = "Maintaining current state.";
+
+            // 1. Irrigation safety lock override
+            if (sensorData.water < 15.0) {
+                actuatorState.pump = false;
+                reasonP = `CRITICAL LOCKOUT: Safety Float switch triggered. Reservoir (${sensorData.water}%) < 15%. Pump disabled.`;
+            } else {
+                if (sensorData.moisture < 35.0) {
+                    actuatorState.pump = true;
+                    reasonP = `Soil moisture (${sensorData.moisture}%) dry (< 35.0%). Valve solenoid ON.`;
+                } else if (sensorData.moisture >= 75.0) {
+                    actuatorState.pump = false;
+                    reasonP = `Soil fully saturated (${sensorData.moisture}%). Valve solenoid OFF.`;
+                } else {
+                    reasonP = actuatorState.pump 
+                        ? `Moisture mid-range (${sensorData.moisture}%). Continuing irrigation.`
+                        : `Moisture optimal (${sensorData.moisture}%). Solenoid idle.`;
+                }
+            }
+
+            // 2. Ventilation cooling fans
+            if (sensorData.temp > 32.0) {
+                actuatorState.fan = true;
+                reasonF = `High Temperature warning (${sensorData.temp}°C) > 32.0°C. Cooling fan running.`;
+            } else if (sensorData.temp <= 29.0) {
+                actuatorState.fan = false;
+                reasonF = `Optimal Temperature (${sensorData.temp}°C) <= 29.0°C. Cooling fan stopped.`;
+            } else {
+                reasonF = actuatorState.fan 
+                    ? `Continuing temperature cooling down.`
+                    : `Temperature safe. Fan idle.`;
+            }
+
+            // 3. Supplemental grow lights
+            let isDay = (sensorData.hour >= 6 && sensorData.hour <= 18);
+            if (isDay && sensorData.light < 500) {
+                actuatorState.light = true;
+                reasonL = `Day shadow detected (Light: ${sensorData.light} Lux). Supplemental lights ON.`;
+            } else {
+                actuatorState.light = false;
+                reasonL = !isDay ? "Night resting cycle. Grow lights remain OFF." : `Sunlight adequate (${sensorData.light} Lux). Lights OFF.`;
+            }
+
+            // --- Resource Audit Ticks calculation ---
+            if (actuatorState.pump && sensorData.water > 0) {
+                waterConsumedLiters += (3.5 * 1.5) / 60.0; // Flow rate: 3.5% tank capacity equivalents
+                energyConsumedWh += (45.0 * 1.5) / 3600.0; // Pump draws 45W
+            }
+            if (actuatorState.fan) {
+                energyConsumedWh += (15.0 * 1.5) / 3600.0; // Fan draws 15W
+            }
+            if (actuatorState.light) {
+                energyConsumedWh += (30.0 * 1.5) / 3600.0; // Grow light draws 30W
+            }
+
+            // --- Crop Recommendation AI Logic ---
+            let recCrop = "Maize / Sweetcorn";
+            let recAvatar = "🌽";
+            let recAdvice = "Fields operating in optimal, balanced conditions. Highly suitable for cereal crops.";
+
+            if (sensorData.moisture >= 70.0) {
+                recCrop = "Rice Paddy (Wetland)";
+                recAvatar = "🌾";
+                recAdvice = "Highly saturated soils. Perfect condition for transplanting water-rich paddy crops.";
+            } else if (sensorData.moisture < 35.0) {
+                recCrop = "Sorghum / Pearl Millet";
+                recAvatar = "🌾";
+                recAdvice = "Drought-stress warning. Switch to highly resilient dryland cereal crops.";
+            } else if (sensorData.temp > 33.0) {
+                recCrop = "Cotton / Heat Crops";
+                recAvatar = "🌱";
+                recAdvice = "High heat load. Heat-tolerant fiber crops perform best in these conditions.";
+            } else if (sensorData.temp < 14.0) {
+                recCrop = "Winter Spinach / Kale";
+                recAvatar = "🥬";
+                recAdvice = "Cool season temperatures. Plant frost-tolerant green leafy crops.";
+            }
+
+            // Update UI elements
+            updateUIElements(reasonP, reasonF, reasonL, recCrop, recAvatar, recAdvice);
+        }
+
+        function updateUIElements(reasonP, reasonF, reasonL, recCrop, recAvatar, recAdvice) {
+            // Numbers render
+            textMoisture.innerText = sensorData.moisture.toFixed(1);
+            textTemp.innerText = sensorData.temp.toFixed(1);
+            textLight.innerText = sensorData.light;
+            textWater.innerText = sensorData.water.toFixed(1);
+            progressWater.style.width = sensorData.water + "%";
+
+            // Actuator badges toggle
+            toggleActuator(statePump, actuatorState.pump, reasonPump, reasonP);
+            toggleActuator(stateFan, actuatorState.fan, reasonFan, reasonF);
+            toggleActuator(stateLight, actuatorState.light, reasonLight, reasonL);
+
+            // Audit updates
+            displayWater.innerText = waterConsumedLiters.toFixed(2) + " L";
+            displayEnergy.innerText = energyConsumedWh.toFixed(3) + " Wh";
+
+            // AI recommendations
+            cropAvatar.innerText = recAvatar;
+            cropName.innerText = recCrop;
+            cropInstruction.innerText = recAdvice;
+
+            // Health color updates
+            document.querySelector('.moisture-card').style.borderLeftColor = sensorData.moisture < 15 ? 'var(--accent-red)' : (sensorData.moisture < 35 ? 'var(--accent-yellow)' : 'var(--accent-blue)');
+            document.querySelector('.water-card').style.borderLeftColor = sensorData.water < 15 ? 'var(--accent-red)' : (sensorData.water < 30 ? 'var(--accent-yellow)' : 'var(--primary)');
+            document.querySelector('.temp-card').style.borderLeftColor = sensorData.temp > 35 ? 'var(--accent-red)' : (sensorData.temp > 32 ? 'var(--accent-yellow)' : 'var(--accent-red)');
+
+            // Alert warnings
+            let activeAlerts = [];
+            if (sensorData.moisture < 15.0) {
+                activeAlerts.push({ severity: 'crit', text: `Drought Danger! Soil Moisture is critical: ${sensorData.moisture}%` });
+            } else if (sensorData.moisture < 30.0) {
+                activeAlerts.push({ severity: 'warn', text: `Dry Soil Alert. Soil moisture is low: ${sensorData.moisture}%` });
+            }
+
+            if (sensorData.water < 10.0) {
+                activeAlerts.push({ severity: 'crit', text: `Reservoir siphon dry! Water level: ${sensorData.water}%` });
+            } else if (sensorData.water < 20.0) {
+                activeAlerts.push({ severity: 'warn', text: `Low Water Reserve capacity: ${sensorData.water}%` });
+            }
+
+            if (sensorData.temp > 35.0) {
+                activeAlerts.push({ severity: 'warn', text: `Crop Thermal Stress! Ambient temperature: ${sensorData.temp}°C` });
+            }
+
+            renderDiagnosticAlerts(activeAlerts);
+            updateTelemetryCharts();
+
+            // Record to local memory log
+            recordSimulationLog();
+        }
+
+        function toggleActuator(stateEl, isActive, descriptionEl, text) {
+            if (isActive) {
+                stateEl.className = "actuator-status status-on";
+                stateEl.innerText = "ON";
+            } else {
+                stateEl.className = "actuator-status status-off";
+                stateEl.innerText = "OFF";
+            }
+            descriptionEl.innerText = text;
+        }
+
+        function renderDiagnosticAlerts(alerts) {
+            if (alerts.length === 0) {
+                alertsPanel.innerHTML = '<div class="alert-none">✓ System Healthy: All variables operating in nominal margins.</div>';
+            } else {
+                alertsPanel.innerHTML = '';
+                alerts.forEach(al => {
+                    const row = document.createElement('div');
+                    row.className = `alert-item alert-${al.severity}`;
+                    row.innerHTML = al.severity === 'crit'
+                        ? `🚨 <strong>CRITICAL</strong>: ${al.text}`
+                        : `⚠️ <strong>WARNING</strong>: ${al.text}`;
+                    alertsPanel.appendChild(row);
+                });
+            }
+        }
+
+        function updateTelemetryCharts() {
+            moistureHistory.push(sensorData.moisture);
+            tempHistory.push(sensorData.temp);
+            waterHistory.push(sensorData.water);
+            lightHistory.push(sensorData.light / 100.0); // scale light down for better dual-plot visual bounds
+
+            if (moistureHistory.length > 24) {
+                moistureHistory.shift();
+                tempHistory.shift();
+                waterHistory.shift();
+                lightHistory.shift();
+            }
+
+            let tickLabel = autoSimMode 
+                ? `${sensorData.hour.toString().padStart(2, '0')}:00`
+                : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            
+            labelsList.push(tickLabel);
+            if (labelsList.length > 24) {
+                labelsList.shift();
+            }
+
+            telemetryChart.update('none'); // redraw canvas instantly
+        }
+
+        // --- Save browser simulation records ---
+        function recordSimulationLog() {
+            telemetryHistoryRecords.push({
+                index: sensorData.cycle,
+                time: new Date().toLocaleTimeString(),
+                moisture: sensorData.moisture,
+                temperature: sensorData.temp,
+                light: sensorData.light,
+                water: sensorData.water,
+                pump: actuatorState.pump ? 1 : 0,
+                fan: actuatorState.fan ? 1 : 0,
+                light_act: actuatorState.light ? 1 : 0
+            });
+            // Cap local memory history log capacity
+            if (telemetryHistoryRecords.length > 200) {
+                telemetryHistoryRecords.shift();
+            }
+        }
+
+        // --- Export CSV Logic (Local Javascript generator) ---
+        btnExportCSV.addEventListener('click', () => {
+            if (telemetryHistoryRecords.length === 0) return;
+            
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Index,Time,Soil_Moisture_Percent,Temperature_C,Light_Lux,Water_Level_Percent,Pump_Active,Fan_Active,Light_Active\n";
+            
+            telemetryHistoryRecords.forEach(r => {
+                csvContent += `${r.index},"${r.time}",${r.moisture},${r.temperature},${r.light},${r.water},${r.pump},${r.fan},${r.light_act}\n`;
+            });
+            
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `local_simulation_run_${Date.now()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+        // --- Fetch & Sync Local python_simulation data/sensor_log.csv ---
+        btnSyncCSV.addEventListener('click', () => {
+            // Request CSV from local server
+            fetch('../data/sensor_log.csv')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Local CSV file not found. Make sure you ran 'python3 main.py' first.");
+                    }
+                    return response.text();
+                })
+                .then(text => {
+                    parseCSVLogAndPlot(text);
+                })
+                .catch(err => {
+                    alert("[-] CSV Sync Error: " + err.message + "\n\nNote: Ensure you run the python simulation main.py first to create the dataset!");
+                });
+        });
+
+        function parseCSVLogAndPlot(csvText) {
+            const lines = csvText.trim().split("\n");
+            if (lines.length <= 1) return;
+
+            // Reset histories
+            moistureHistory.length = 0;
+            tempHistory.length = 0;
+            waterHistory.length = 0;
+            lightHistory.length = 0;
+            labelsList.length = 0;
+
+            // Read rows starting from row 1 (row 0 is header)
+            // Limit to last 24 records to keep graph readable
+            let startIdx = Math.max(1, lines.length - 24);
+            
+            for (let i = startIdx; i < lines.length; i++) {
+                const columns = lines[i].split(",");
+                if (columns.length < 7) continue;
+
+                // Headers layout map reference:
+                // 0: Timestamp_Index, 1: Hour_of_Day, 2: Temperature_C, 3: Humidity, 4: Light_Lux
+                // 5: Soil_Moisture, 6: Water_Level, 7: Pump, 8: Fan, 9: Light, 10: Alerts
+                let cycleNum = columns[0];
+                let hourVal = parseInt(columns[1]);
+                let tempVal = parseFloat(columns[2]);
+                let lightVal = parseFloat(columns[4]);
+                let moistureVal = parseFloat(columns[5]);
+                let waterVal = parseFloat(columns[6]);
+
+                labelsList.push(`Cycle ${cycleNum} (${hourVal.toString().padStart(2, '0')}:00)`);
+                moistureHistory.push(moistureVal);
+                tempHistory.push(tempVal);
+                waterHistory.push(waterVal);
+                lightHistory.push(lightVal / 100.0);
+
+                // Set last row value as current sensor state
+                if (i === lines.length - 1) {
+                    sensorData.moisture = moistureVal;
+                    sensorData.temp = tempVal;
+                    sensorData.light = lightVal;
+                    sensorData.water = waterVal;
+                    sensorData.hour = hourVal;
+                    sensorData.cycle = parseInt(cycleNum);
+                }
+            }
+
+            telemetryChart.update();
+            evaluateDashboardLogic();
+            alert("[+] Success: Synchronized live with 'data/sensor_log.csv' database!");
+        }
+
+        // --- Run Intervals ---
+        setInterval(runSimulationTick, 1500); // simulation interval step
+        runSimulationTick(); // initial load
+    </script>
+</body>
+</html>
